@@ -29,6 +29,8 @@ struct UnknownViewRepresentation;
 struct ViewHistoryEntry;
 struct ViewMetadata;
 class ViewProperties;
+class ViewRequirement;
+class ViewUpdate;
 struct ViewVersion;
 
 }  // namespace iceberg

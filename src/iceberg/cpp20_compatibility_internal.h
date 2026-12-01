@@ -211,6 +211,8 @@
 #include "iceberg/view/type_fwd.h"
 #include "iceberg/view/view_metadata.h"
 #include "iceberg/view/view_properties.h"
+#include "iceberg/view/view_requirement.h"
+#include "iceberg/view/view_update.h"
 #include "iceberg/view/view_version.h"
 
 #ifdef ICEBERG_PUBLIC_HEADERS_BUNDLE

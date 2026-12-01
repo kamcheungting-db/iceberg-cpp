@@ -165,7 +165,9 @@ add_iceberg_test(view_metadata_test
                  SOURCES
                  view_metadata_test.cc
                  view_metadata_json_test.cc
-                 view_properties_test.cc)
+                 view_properties_test.cc
+                 view_requirement_test.cc
+                 view_update_test.cc)
 
 add_iceberg_test(util_test
                  USE_DATA

@@ -181,6 +181,8 @@ set(ICEBERG_SOURCES
     view/json_serde.cc
     view/view_metadata.cc
     view/view_properties.cc
+    view/view_requirement.cc
+    view/view_update.cc
     view/view_version.cc)
 
 set(ICEBERG_STATIC_BUILD_INTERFACE_LIBS)

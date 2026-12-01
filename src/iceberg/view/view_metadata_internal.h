@@ -20,9 +20,17 @@
 #pragma once
 
 #include "iceberg/result.h"
+#include "iceberg/type_fwd.h"
 #include "iceberg/view/type_fwd.h"
 
 namespace iceberg::internal {
+
+// Validate schema structure without applying table format-version restrictions.
+Status ValidateViewSchema(const Schema& schema);
+
+// Validate newly written representations, including per-dialect uniqueness.
+// Schema references and version IDs are checked by the calling operation.
+Status ValidateViewVersion(const ViewVersion& version);
 
 // Shared by parsing and serialization so existing metadata can round trip even
 // when strict creation checks fail. Require supported format, valid schema

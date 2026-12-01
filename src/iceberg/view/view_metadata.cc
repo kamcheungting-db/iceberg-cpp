@@ -35,7 +35,7 @@
 
 namespace iceberg {
 
-namespace {
+namespace internal {
 
 Status ValidateViewSchema(const Schema& schema) {
   std::unordered_map<int32_t, std::reference_wrapper<const SchemaField>> fields;
@@ -54,9 +54,44 @@ Status ValidateViewSchema(const Schema& schema) {
   return VisitTypeInline(schema, &name_visitor, /*path=*/"", /*short_path=*/"");
 }
 
-}  // namespace
-
-namespace internal {
+Status ValidateViewVersion(const ViewVersion& version) {
+  std::unordered_set<std::string> dialects;
+  for (const auto& repr : version.representations) {
+    if (const auto* sql = GetSql(repr)) {
+      if (sql->sql.empty()) {
+        return ValidationFailed("View version {} has an SQL representation without SQL",
+                                version.version_id);
+      }
+      if (sql->dialect.empty()) {
+        return ValidationFailed(
+            "View version {} has an SQL representation without a dialect",
+            version.version_id);
+      }
+      if (!dialects.insert(StringUtils::ToLower(sql->dialect)).second) {
+        return ValidationFailed(
+            "View version {} has multiple SQL representations for dialect '{}'",
+            version.version_id, sql->dialect);
+      }
+    } else {
+      const auto& unknown = std::get<UnknownViewRepresentation>(repr);
+      if (unknown.type.empty()) {
+        return ValidationFailed(
+            "View version {} has an unknown representation without a type",
+            version.version_id);
+      }
+      if (unknown.extra_fields.contains("type")) {
+        return ValidationFailed(
+            "Unknown view representation fields must not contain 'type'");
+      }
+      if (StringUtils::EqualsIgnoreCase(unknown.type, kSqlRepresentationType)) {
+        return ValidationFailed(
+            "View version {} must use an SQL representation for type '{}'",
+            version.version_id, unknown.type);
+      }
+    }
+  }
+  return {};
+}
 
 Status ValidateViewMetadataForRead(const ViewMetadata& metadata) {
   if (metadata.format_version != ViewMetadata::kSupportedViewFormatVersion) {
@@ -129,41 +164,7 @@ Status ViewMetadata::Validate() const {
       return ValidationFailed("View version {} references unlisted schema ID {}",
                               version->version_id, version->schema_id);
     }
-    std::unordered_set<std::string> dialects;
-    for (const auto& repr : version->representations) {
-      if (const auto* sql = GetSql(repr)) {
-        if (sql->sql.empty()) {
-          return ValidationFailed("View version {} has an SQL representation without SQL",
-                                  version->version_id);
-        }
-        if (sql->dialect.empty()) {
-          return ValidationFailed(
-              "View version {} has an SQL representation without a dialect",
-              version->version_id);
-        }
-        if (!dialects.insert(StringUtils::ToLower(sql->dialect)).second) {
-          return ValidationFailed(
-              "View version {} has multiple SQL representations for dialect '{}'",
-              version->version_id, sql->dialect);
-        }
-      } else {
-        const auto& unknown = std::get<UnknownViewRepresentation>(repr);
-        if (unknown.type.empty()) {
-          return ValidationFailed(
-              "View version {} has an unknown representation without a type",
-              version->version_id);
-        }
-        if (unknown.extra_fields.contains("type")) {
-          return ValidationFailed(
-              "Unknown view representation fields must not contain 'type'");
-        }
-        if (StringUtils::EqualsIgnoreCase(unknown.type, kSqlRepresentationType)) {
-          return ValidationFailed(
-              "View version {} must use an SQL representation for type '{}'",
-              version->version_id, unknown.type);
-        }
-      }
-    }
+    ICEBERG_RETURN_UNEXPECTED(internal::ValidateViewVersion(*version));
   }
   return {};
 }
